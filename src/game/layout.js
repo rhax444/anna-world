@@ -182,8 +182,37 @@ export const INTERACTABLES_TOWN = [
   { id: 'door', kind: 'door', x: -24.2, z: -26, r: 1.6, label: 'Enter the Secret House' },
 ]
 
+// --- Memory Wall (Secret Room) ----------------------------------------------
+// Hanging spots for photos: 10 on the back wall either side of the window, then the side walls.
+// wall: which wall; along: x on the back wall, z on side walls; y: centre height; w/h: max photo size.
+const BACK_SLOTS = [
+  [-6.2, 2.95, 0.8, 0.95], [-5.2, 2.2, 0.85, 0.8], [-4.2, 3.05, 0.9, 0.95], [-3.2, 2.25, 0.75, 0.9], [-2.3, 2.95, 0.7, 0.85],
+  [2.3, 2.25, 0.7, 0.85], [3.2, 3.0, 0.8, 0.9], [4.2, 2.2, 0.9, 0.85], [5.2, 3.05, 0.8, 0.95], [6.2, 2.25, 0.8, 0.9],
+].map(([along, y, w, h]) => ({ wall: 'back', along, y, w, h }))
+const SIDE_ALONG = [-6.1, -5.1, -4.15, -1.75, -0.75, 0.25, 2.75, 3.75] // gaps leave the room's existing frames clear
+const SIDE_SLOTS = ['left', 'right'].flatMap((wall) => SIDE_ALONG.map((along, i) => ({ wall, along, y: i % 2 ? 2.05 : 2.75, w: 0.8, h: 0.85 })))
+export const MEMORY_SLOTS = [...BACK_SLOTS, ...SIDE_SLOTS]
+
+// World position + rotation of a slot's frame (a hair in front of the wall)
+export function slotTransform(slot) {
+  if (slot.wall === 'back') return { position: [slot.along, slot.y, -6.74], rotation: [0, 0, 0] }
+  const s = slot.wall === 'left' ? -1 : 1
+  return { position: [s * 6.74, slot.y, slot.along], rotation: [0, -s * Math.PI / 2, 0] }
+}
+
+// How close the player is to a slot: { across, depth } (distance along the wall, distance from it)
+export function slotDistance(slot, x, z) {
+  if (slot.wall === 'back') return { across: Math.abs(x - slot.along), depth: z + 7 }
+  return { across: Math.abs(z - slot.along), depth: slot.wall === 'left' ? x + 7 : 7 - x }
+}
+
 export const INTERACTABLES_SECRET = [
   { id: 'gift', kind: 'gift', x: 0, z: -1, r: 2.4, label: 'Open your gift' },
+  ...MEMORY_SLOTS.map((slot, index) => {
+    const { position } = slotTransform(slot)
+    const [x, , z] = position
+    return { id: `memory-${index}`, kind: 'memory', index, slot, x, z, r: 0, label: 'View Memory' }
+  }),
 ]
 
 // --- Collectibles ------------------------------------------------------------

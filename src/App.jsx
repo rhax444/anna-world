@@ -7,6 +7,7 @@ import { DialogBox, RevealModal } from './components/ui/Dialog'
 import { CafeMenu, ShopPanel, PauseMenu } from './components/ui/Panels'
 import MobileControls from './components/ui/MobileControls'
 import Finale from './components/ui/Finale'
+import MemoryUI from './components/ui/MemoryViewer'
 import { useGame } from './store/useGame'
 import { attachKeyboard } from './game/input'
 
@@ -16,7 +17,7 @@ export default function App() {
   const fading = useGame((s) => s.fading)
   const isTouch = useGame((s) => s.isTouch)
   const togglePause = useGame((s) => s.togglePause)
-  const modalOpen = useGame((s) => !!s.panel || !!s.reveal || s.paused || s.fading)
+  const modalOpen = useGame((s) => !!s.panel || !!s.reveal || s.paused || s.fading || s.memoryView !== null || s.memoryFinal === 'show')
 
   useEffect(() => attachKeyboard(() => togglePause()), [togglePause])
 
@@ -54,6 +55,7 @@ export default function App() {
       <ShopPanel />
       <PauseMenu />
       <Finale />
+      <MemoryUI />
       {isTouch && phase === 'playing' && !modalOpen && <MobileControls />}
 
       <AnimatePresence>

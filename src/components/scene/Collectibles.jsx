@@ -155,7 +155,7 @@ export default function Collectibles() {
 export function InteractMarker() {
   const nearby = useGame((s) => s.nearby)
   const scene = useGame((s) => s.scene)
-  const busy = useGame((s) => !!s.dialog || !!s.panel || s.phase !== 'playing')
+  const busy = useGame((s) => !!s.dialog || !!s.panel || s.phase !== 'playing' || s.memoryView !== null)
   const ref = useRef()
   const tex = useTextTexture('E', { w: 128, h: 128, size: 76, bg: '#ffffff', border: '#8f74d6', color: '#8f74d6' })
   const it = useMemo(() => [...INTERACTABLES_TOWN, ...INTERACTABLES_SECRET].find((i) => i.id === nearby), [nearby])
@@ -165,8 +165,14 @@ export function InteractMarker() {
     }
   })
   if (!it || busy) return null
-  if ((scene === 'secret') !== (it.kind === 'gift')) return null
-  const pos = it.kind === 'gift' ? [0, 0, -2.5] : [it.x, 0, it.z]
+  const secretKind = it.kind === 'gift' || it.kind === 'memory'
+  if ((scene === 'secret') !== secretKind) return null
+  // memory frames: float the marker just above the photo, slightly off the wall
+  const pos = it.kind === 'gift' ? [0, 0, -2.5]
+    : it.kind === 'memory' ? (it.slot.wall === 'back'
+      ? [it.x, it.slot.y + it.slot.h / 2 - 2.05, it.z + 0.3]
+      : [it.x * 0.96, it.slot.y + it.slot.h / 2 - 2.05, it.z])
+      : [it.x, 0, it.z]
   return (
     <group position={pos}>
       <sprite ref={ref} scale={[0.5, 0.5, 0.5]} position={[0, 2.5, 0]}>

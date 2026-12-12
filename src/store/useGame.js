@@ -3,6 +3,7 @@ import {
   FRIEND_NAME, BEDROOM_LINES, CAFE, HEARTS, KEYS, SHOPS, NPCS, EASTER_EGGS, SECRET_HOUSE,
   ACHIEVEMENTS, DEFAULT_LOOK, LOCATIONS, QUESTS,
 } from '../config/gameConfig'
+import { MEMORIES, MEMORY_TEXT } from '../config/memories'
 import { audio } from '../audio/sound'
 import { resetPlayer, playAction, player, cam } from '../game/playerState'
 import { SECRET_SPAWN, SPAWN, COLLIDERS_TOWN, COLLIDERS_SECRET } from '../game/layout'
@@ -23,7 +24,11 @@ const initial = () => ({
   hearts: [false, false, false],
   keys: [false, false, false],
   unlocked: false,
-  giftStage: 'closed', // closed | opening | letter
+  giftStage: 'closed', // closed | opening | letter | memories
+  memoryFocus: false, // camera gliding to the Memory Wall
+  memoryView: null, // index of the photo open in the viewer
+  memoriesSeen: {},
+  memoryFinal: false, // false | 'show' | 'done'
   eggs: {},
   talked: {},
   bedroomSeen: {},
@@ -43,6 +48,7 @@ const initial = () => ({
 
 export const useGame = create((set, get) => ({
   ...initial(),
+  memoryLoaded: {}, // index -> true (photo loaded) | false (missing); kept across restarts
   musicOn: true,
   muted: false,
   quality: 'high',
@@ -71,6 +77,8 @@ export const useGame = create((set, get) => ({
   togglePause: () => {
     const s = get()
     if (s.phase !== 'playing' && s.phase !== 'finale') return
+    if (s.memoryView !== null) return get().closeMemory()
+    if (s.memoryFinal === 'show') return get().closeMemoryFinal()
     if (s.panel) return set({ panel: null })
     if (s.dialog) return set({ dialog: null })
     audio.play('click')
@@ -246,6 +254,9 @@ export const useGame = create((set, get) => ({
       case 'gift':
         if (s.giftStage === 'closed') get().openGift()
         break
+      case 'memory':
+        if (s.memoryLoaded[it.index]) get().openMemory(it.index)
+        break
       default:
     }
   },
@@ -306,6 +317,56 @@ export const useGame = create((set, get) => ({
       get().unlockAchievement('theEnd')
     }, 4200)
   },
+
+  // ---------- memory wall ----------
+  exploreMemories: () => {
+    if (get().giftStage !== 'letter') return
+    audio.play('magic')
+    clearInput()
+    resetPlayer({ x: -2.6, z: -4.9, facing: Math.PI, yaw: 0 })
+    cam.pitch = 0.32
+    set({ giftStage: 'memories', memoryFocus: true, nearby: null })
+    setTimeout(() => {
+      if (get().giftStage !== 'memories') return
+      set({ memoryFocus: false, phase: 'playing' })
+      get().showBanner(MEMORY_TEXT.bannerTitle, MEMORY_TEXT.bannerSubtitle, '📸')
+    }, 3600)
+  },
+  markMemoryLoaded: (index, ok) => {
+    if (get().memoryLoaded[index] === ok) return
+    set((s) => ({ memoryLoaded: { ...s.memoryLoaded, [index]: ok } }))
+  },
+  openMemory: (index) => {
+    audio.play('pop')
+    clearInput()
+    set((s) => ({ memoryView: index, memoriesSeen: { ...s.memoriesSeen, [index]: true } }))
+  },
+  showMemory: (index) => {
+    audio.play('click')
+    set((s) => ({ memoryView: index, memoriesSeen: { ...s.memoriesSeen, [index]: true } }))
+  },
+  closeMemory: () => {
+    audio.play('click')
+    clearInput()
+    set({ memoryView: null })
+    const s = get()
+    if (s.memoryFinal) return
+    const states = MEMORIES.map((_, i) => s.memoryLoaded[i])
+    const available = MEMORIES.map((_, i) => i).filter((i) => s.memoryLoaded[i])
+    if (states.some((v) => v === undefined) || !available.length) return
+    if (available.every((i) => s.memoriesSeen[i])) {
+      setTimeout(() => {
+        audio.play('reward')
+        playAction('cheer', 2)
+        set({ memoryFinal: 'show' })
+      }, 600)
+    }
+  },
+  closeMemoryFinal: () => {
+    audio.play('click')
+    clearInput()
+    set({ memoryFinal: 'done' })
+  },
 }))
 
 // Derived helpers ------------------------------------------------------------
@@ -323,4 +384,4 @@ export function getQuests(s) {
   return { list, current }
 }
 
-export const isBusy = (s) => s.paused || !!s.dialog || !!s.panel || !!s.reveal || s.fading || s.phase !== 'playing'
+export const isBusy = (s) => s.paused || !!s.dialog || !!s.panel || !!s.reveal || s.fading || s.phase !== 'playing' || s.memoryView !== null || s.memoryFinal === 'show'

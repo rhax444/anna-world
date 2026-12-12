@@ -108,7 +108,7 @@ function Minimap({ size = 150 }) {
 
 function InteractPrompt() {
   const nearby = useGame((s) => s.nearby)
-  const blocked = useGame((s) => !!s.dialog || !!s.panel || !!s.reveal || s.paused || s.phase !== 'playing')
+  const blocked = useGame((s) => !!s.dialog || !!s.panel || !!s.reveal || s.paused || s.phase !== 'playing' || s.memoryView !== null || s.memoryFinal === 'show')
   const isTouch = useGame((s) => s.isTouch)
   const unlocked = useGame((s) => s.unlocked)
   const it = nearby ? [...INTERACTABLES_TOWN, ...INTERACTABLES_SECRET].find((i) => i.id === nearby) : null

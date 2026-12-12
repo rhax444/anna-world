@@ -7,7 +7,7 @@ import { input, moveVector } from '../../game/input'
 import { resolveCollisions } from '../../game/collision'
 import {
   COLLIDERS_TOWN, COLLIDERS_SECRET, INTERACTABLES_TOWN, INTERACTABLES_SECRET,
-  HEART_SPOTS, KEY_SPOTS, BOUNDS, regionAt, groundHeight,
+  HEART_SPOTS, KEY_SPOTS, BOUNDS, regionAt, groundHeight, slotDistance,
 } from '../../game/layout'
 import { CAFE } from '../../config/gameConfig'
 import { audio } from '../../audio/sound'
@@ -105,6 +105,14 @@ export default function Player() {
     for (const it of list) {
       if (it.kind === 'door' && !s.unlocked) continue
       if (it.kind === 'gift' && s.giftStage !== 'closed') continue
+      if (it.kind === 'memory') {
+        // photo frames: stand in front of one, close to the wall
+        if (s.giftStage !== 'memories' || !s.memoryLoaded[it.index]) continue
+        const { across, depth } = slotDistance(it.slot, player.x, player.z)
+        const d = across + depth * 0.15
+        if (across < 0.55 && depth < 2.6 && d < best) { best = d; nearest = it }
+        continue
+      }
       const d = Math.hypot(player.x - it.x, player.z - it.z)
       if (d < it.r && d < best) { best = d; nearest = it }
     }
@@ -114,7 +122,9 @@ export default function Player() {
       input.interactQueued = false
       if (s.paused || s.panel) {
         // ignored while menus are open
-      } else if (s.dialog) s.advanceDialog()
+      } else if (s.memoryView !== null) s.closeMemory()
+      else if (s.memoryFinal === 'show') s.closeMemoryFinal()
+      else if (s.dialog) s.advanceDialog()
       else if (s.reveal) s.closeReveal()
       else if (!busy && nearest) {
         player.facing = Math.atan2(nearest.x - player.x, nearest.z - player.z)

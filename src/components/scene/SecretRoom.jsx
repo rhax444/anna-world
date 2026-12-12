@@ -6,6 +6,7 @@ import { Mat, Glow, useTextTexture } from './Props'
 import { useHeartGeometry, InteractMarker } from './Collectibles'
 import { useGame } from '../../store/useGame'
 import { FRIEND_NAME } from '../../config/gameConfig'
+import MemoryWall from './MemoryWall'
 
 const PASTELS = ['#ff9cc2', '#ffd36b', '#c8b6f2', '#9fd8ff', '#b5ead7', '#ffffff', '#ffb98a']
 
@@ -139,7 +140,8 @@ function Gift() {
     if (beam.current) {
       const u = opening ? Math.min(Math.max((k - 0.8) / 1.2, 0), 1) : 0
       beam.current.scale.set(u, u, u)
-      beam.current.material.opacity = 0.35 * u + Math.sin(time * 3) * 0.04 * u
+      const dim = stage === 'memories' ? 0.25 : 1 // soften the beam so the Memory Wall stays visible
+      beam.current.material.opacity = (0.35 * u + Math.sin(time * 3) * 0.04 * u) * dim
     }
     if (light.current) light.current.intensity = opening ? Math.min(Math.max((k - 0.8) * 8, 0), 14) : 2 + Math.sin(time * 2) * 0.6
   })
@@ -310,6 +312,7 @@ export default function SecretRoom() {
       <Frame position={[6.98, 2.3, -3]} rotation={[0, -Math.PI / 2, 0]} text={FRIEND_NAME} sub="main character" color="#8f74d6" />
       <Frame position={[-6.98, 2.1, 1.5]} rotation={[0, Math.PI / 2, 0]} text="☆ ☆ ☆" sub="5-star human" color="#ffd36b" />
       <Frame position={[6.98, 2.1, 1.5]} rotation={[0, -Math.PI / 2, 0]} text="♥" sub="always" color="#7cc9a6" />
+      <MemoryWall />
       <FloatingHearts />
       <Sparkles count={80} scale={[13, 5, 11]} position={[0, 2.5, -1]} size={5} speed={0.25} color="#fff3b0" />
       <pointLight position={[-4, 3, -4]} color="#ffb3cf" intensity={6} distance={12} decay={1.5} />

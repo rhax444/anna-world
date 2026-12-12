@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { Gift } from 'lucide-react'
 import { useGame } from '../../store/useGame'
 import { FINALE, FRIEND_NAME } from '../../config/gameConfig'
+import { MEMORY_TEXT } from '../../config/memories'
 
 function FallingHearts() {
   const items = Array.from({ length: 18 })
@@ -25,6 +26,7 @@ function FallingHearts() {
 
 function Letter() {
   const restart = useGame((s) => s.restart)
+  const exploreMemories = useGame((s) => s.exploreMemories)
   const [showEnd, setShowEnd] = useState(false)
   const paper = useRef()
   const n = FINALE.letterParagraphs.length
@@ -74,7 +76,12 @@ function Letter() {
           {showEnd && (
             <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="mt-4 flex shrink-0 flex-col items-center gap-3 text-center">
               <div className="title-text text-xl font-bold sm:text-2xl">{FINALE.theEnd}</div>
-              <button onClick={restart} className="game-btn px-8 py-3 text-lg">{FINALE.playAgain}</button>
+              <div className="flex flex-wrap items-center justify-center gap-3">
+                <motion.button onClick={exploreMemories} className="game-btn px-7 py-3 text-lg" animate={{ scale: [1, 1.05, 1] }} transition={{ repeat: Infinity, duration: 1.4 }}>
+                  {MEMORY_TEXT.exploreButton}
+                </motion.button>
+                <button onClick={restart} className="game-btn game-btn-lav px-6 py-3 text-lg">{FINALE.playAgain}</button>
+              </div>
             </motion.div>
           )}
         </AnimatePresence>

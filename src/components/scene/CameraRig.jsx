@@ -122,6 +122,17 @@ export default function CameraRig() {
     curDist.current = allowed < curDist.current ? allowed : THREE.MathUtils.lerp(curDist.current, allowed, 1 - Math.exp(-dt * 3))
     desired.copy(smoothTarget).addScaledVector(dir, curDist.current)
 
+    // --- memory wall: glide back and turn towards the photo wall ---
+    if (s.memoryFocus) {
+      desired.set(0, 2.7, 0.8)
+      camera.position.lerp(desired, 1 - Math.exp(-dt * 1.6))
+      lookAtV.set(0, 2.55, -7)
+      lookCur.current.lerp(lookAtV, 1 - Math.exp(-dt * 2.2))
+      camera.lookAt(lookCur.current)
+      smoothTarget.copy(lookCur.current)
+      return
+    }
+
     // --- finale: slowly push in on the gift ---
     if (s.phase === 'finale') {
       finaleT.current += dt
